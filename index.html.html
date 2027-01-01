@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SparkFit - Jouw Dagelijkse Calisthenics</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Tone.js voor subtiele timer-geluiden -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+    <!-- Canvas Confetti voor celebration animatie -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        coral: {
+                            50: '#FFF1F2',
+                            100: '#FFE4E6',
+                            400: '#FB7185',
+                            500: '#F43F5E',
+                            600: '#E11D48',
+                        },
+                        spark: {
+                            50: '#FFF7ED',
+                            100: '#FFEDD5',
+                            400: '#FB923C',
+                            500: '#F97316',
+                            600: '#EA580C',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FAF9F6;
+            background-image: radial-gradient(circle at top right, #FFF1F2 0%, transparent 45%),
+                              radial-gradient(circle at top left, #ECFEFF 0%, transparent 45%);
+            color: #0F172A;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        @keyframes pulse-motion {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        @keyframes tilt-motion {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(8deg); }
+        }
+        .svg-animate-bounce {
+            transform-origin: center;
+            animation: pulse-motion 2.2s ease-in-out infinite;
+        }
+        .svg-animate-tilt {
+            transform-origin: 50% 70%;
+            animation: tilt-motion 2.6s ease-in-out infinite;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.5s ease-out;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-lg border-b border-orange-100/80 px-4 py-3">
+        <div class="max-w-md mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-orange-500 via-rose-500 to-pink-500 flex items-center justify-center text-white shadow-md shadow-orange-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                </div>
+                <div>
+                    <h1 class="text-base font-black tracking-tight leading-none bg-gradient-to-r from-orange-600 to-rose-600 bg-clip-text text-transparent">SparkFit</h1>
+                    <p class="text-[11px] font-semibold text-slate-400 mt-0.5">Calisthenics &amp; Flow</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <!-- Streak Badge -->
+                <div class="flex items-center gap-1 bg-gradient-to-r from-amber-50 to-orange-50 text-orange-600 border border-orange-200/80 px-2.5 py-1 rounded-full text-xs font-extrabold shadow-sm">
+                    <span>🔥</span>
+                    <span id="header-streak">0</span>
+                </div>
+                <!-- Settings / Profile & Reminder Button -->
+                <button onclick="openSettingsModal()" class="p-2 rounded-full bg-slate-100 hover:bg-orange-100 hover:text-orange-600 text-slate-700 transition active:scale-95" aria-label="Instellingen en Reminder">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Reminder Banner -->
+    <div id="reminder-banner" class="hidden max-w-md w-full mx-auto px-4 pt-3">
+        <div class="bg-gradient-to-r from-teal-50 to-emerald-50 border border-teal-200/80 rounded-2xl p-3 flex items-center justify-between gap-3 shadow-sm">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-teal-500 text-white flex items-center justify-center shrink-0 text-sm shadow-sm">✨</div>
+                <p class="text-xs text-teal-900 font-semibold leading-snug">Tijd voor jouw dagelijkse 10–15 min boost! Kleine stappen, groot resultaat.</p>
+            </div>
+            <button onclick="dismissBanner()" class="text-teal-700 bg-white/80 rounded-full px-2.5 py-1 text-xs font-bold shadow-sm">Ok</button>
+        </div>
+    </div>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 max-w-md w-full mx-auto px-4 pt-4 pb-28">
+        
+        <!-- TAB 1: VANDAAG -->
+        <section id="tab-vandaag" class="space-y-4">
+            <!-- Personal Hero Card with Progress Ring -->
+            <div class="relative overflow-hidden bg-gradient-to-br from-orange-500 via-rose-500 to-pink-500 rounded-3xl p-5 text-white shadow-lg shadow-rose-200/70">
+                <!-- Decorative soft blobs -->
+                <div class="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-white/15 blur-xl"></div>
+                <div class="absolute -bottom-8 -left-8 w-28 h-28 rounded-full bg-amber-300/25 blur-xl"></div>
+
+                <div class="relative flex items-center justify-between gap-3">
+                    <div class="flex-1">
+                        <p id="today-date" class="text-[11px] font-bold text-orange-100 uppercase tracking-wider"></p>
+                        <h2 id="greeting-title" class="text-xl font-black mt-0.5 leading-tight">Goedemorgen!</h2>
+                        <p id="daily-quote" class="text-xs text-white/90 mt-1.5 font-medium leading-relaxed">"Elke minuut beweging geeft energie voor de rest van je dag."</p>
+                    </div>
+                    <!-- Workout Progress Ring -->
+                    <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
+                        <svg class="w-16 h-16" viewBox="0 0 64 64">
+                            <circle cx="32" cy="32" r="26" stroke="rgba(255,255,255,0.25)" stroke-width="6" fill="none"/>
+                            <circle id="workout-ring" class="progress-ring__circle" cx="32" cy="32" r="26" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" fill="none" stroke-dasharray="163.36" stroke-dashoffset="163.36"/>
+                        </svg>
+                        <span id="workout-ring-text" class="absolute text-xs font-black">0%</span>
+                    </div>
+                </div>
+
+                <!-- Active Challenge Pill inside Hero -->
+                <div class="relative mt-4 pt-3.5 border-t border-white/20 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span id="hero-challenge-icon" class="text-lg">🏆</span>
+                        <div class="min-w-0">
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-orange-100">Actieve Challenge</p>
+                            <p id="hero-challenge-name" class="text-xs font-extrabold truncate">Full Body Fit in 21 Dagen</p>
+                        </div>
+                    </div>
+                    <span id="hero-challenge-day" class="shrink-0 bg-white/20 backdrop-blur-sm px-2.5 py-1 rounded-full text-[11px] font-extrabold">
+                        Dag 1 / 21
+                    </span>
+                </div>
+            </div>
+
+            <!-- Equipment & Optional Focus Override Card -->
+            <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100">
+                <div class="flex items-center justify-between mb-2">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Jouw Equipment</p>
+                    <span id="today-duration-badge" class="bg-teal-50 text-teal-700 font-bold text-[11px] px-2.5 py-0.5 rounded-full border border-teal-100">~12 min</span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button id="eq-bodyweight" onclick="toggleEquipment('bodyweight')" class="px-3 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 active:scale-95">
+                        <span>🧍</span> Lichaamsgewicht
+                    </button>
+                    <button id="eq-pushupboard" onclick="toggleEquipment('pushupboard')" class="px-3 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 active:scale-95">
+                        <span>🟩</span> Push-up Board
+                    </button>
+                    <button id="eq-pilatesbar" onclick="toggleEquipment('pilatesbar')" class="px-3 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 active:scale-95">
+                        <span>🥖</span> Pilates Bar
+                    </button>
+                </div>
+
+                <!-- Optional Focus Override (collapsed by default so Challenge leads) -->
+                <details class="mt-3 pt-2.5 border-t border-slate-100 group">
+                    <summary class="text-[11px] font-bold text-slate-500 cursor-pointer flex items-center justify-between list-none">
+                        <span>Optioneel: zelf een andere focus kiezen voor vandaag</span>
+                        <span class="group-open:rotate-180 transition text-[10px] text-orange-500">▼</span>
+                    </summary>
+                    <div class="mt-2.5 flex gap-2 overflow-x-auto no-scrollbar pb-1" id="focus-chips">
+                        <!-- Generated via JS -->
+                    </div>
+                </details>
+            </div>
+
+            <!-- Built-in Rest Timer Sticky Bar -->
+            <div id="rest-timer-bar" class="hidden sticky top-16 z-20 bg-slate-900 text-white rounded-2xl p-3.5 shadow-xl flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-rose-500 text-white flex items-center justify-center font-black text-lg" id="rest-timer-display">40</div>
+                    <div>
+                        <p class="text-[11px] font-extrabold text-orange-400 tracking-wide">RUSTTIJD</p>
+                        <p class="text-[11px] text-slate-300">Adem diep in &amp; uit</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="addRestTime(15)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-bold active:scale-95">+15s</button>
+                    <button onclick="stopRestTimer()" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-white text-xs font-bold active:scale-95">Klaar</button>
+                </div>
+            </div>
+
+            <!-- Workout Section Heading -->
+            <div class="flex items-center justify-between px-1">
+                <div>
+                    <h3 class="text-sm font-black text-slate-900">Jouw Workout</h3>
+                    <p id="today-focus-subtitle" class="text-xs text-slate-500 font-medium">Automatisch samengesteld voor jou</p>
+                </div>
+                <span id="override-badge" class="hidden text-[10px] font-bold bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full">Aangepast</span>
+            </div>
+
+            <!-- Workout Exercise List -->
+            <div id="workout-list" class="space-y-3">
+                <!-- Populated dynamically -->
+            </div>
+
+            <!-- Complete Workout CTA -->
+            <button onclick="completeWorkout()" id="btn-complete-workout" class="w-full py-4 rounded-2xl bg-gradient-to-r from-teal-500 via-emerald-500 to-teal-600 text-white font-black text-base shadow-lg shadow-emerald-200/70 hover:shadow-xl active:scale-[0.98] transition flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><polyline points="20 6 9 17 4 12"/></svg>
+                Workout Voltooien &amp; Opslaan
+            </button>
+        </section>
+
+        <!-- TAB 2: CHALLENGES -->
+        <section id="tab-challenges" class="hidden space-y-4">
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+                <div class="flex items-center justify-between mb-1">
+                    <h2 class="text-lg font-black text-slate-900">Kies jouw Challenge</h2>
+                    <span class="text-xl">🎯</span>
+                </div>
+                <p class="text-xs text-slate-500 leading-relaxed">
+                    De app bepaalt <strong>automatisch</strong> jouw dagelijkse schema (10–15 min) op basis van de challenge die je kiest.
+                </p>
+            </div>
+
+            <div id="challenges-list" class="space-y-3">
+                <!-- Populated via JS -->
+            </div>
+
+            <!-- Auto-generated 7-day Preview for Active Challenge -->
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+                <h3 class="text-sm font-black text-slate-900 mb-1">Automatisch Weekoverzicht</h3>
+                <p class="text-xs text-slate-500 mb-3">Aangepast aan jouw actieve challenge.</p>
+                <div id="challenge-week-preview" class="space-y-2">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: VOORTGANG (TRACKING & STREAK) -->
+        <section id="tab-voortgang" class="hidden space-y-4">
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-orange-100 text-center">
+                    <p class="text-2xl font-black text-orange-500" id="stat-streak">0</p>
+                    <p class="text-[11px] font-bold text-slate-500 mt-0.5">Huidige Streak</p>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-teal-100 text-center">
+                    <p class="text-2xl font-black text-teal-500" id="stat-best-streak">0</p>
+                    <p class="text-[11px] font-bold text-slate-500 mt-0.5">Beste Streak</p>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-rose-100 text-center">
+                    <p class="text-2xl font-black text-rose-500" id="stat-total">0</p>
+                    <p class="text-[11px] font-bold text-slate-500 mt-0.5">Totaal Sessies</p>
+                </div>
+            </div>
+
+            <!-- Calendar Grid -->
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-black text-slate-900" id="calendar-month-label">Maand</h3>
+                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">Groen = Voltooid</span>
+                </div>
+                <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-extrabold text-slate-400 mb-2">
+                    <div>MA</div><div>DI</div><div>WO</div><div>DO</div><div>VR</div><div>ZA</div><div>ZO</div>
+                </div>
+                <div id="calendar-grid" class="grid grid-cols-7 gap-1.5">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+
+            <!-- Recent History -->
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+                <h3 class="text-sm font-black text-slate-900 mb-3">Recente Workouts</h3>
+                <div id="history-list" class="space-y-2.5">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: COACH (PROGRESSIE, BIBLIOTHEEK & AI CHAT) -->
+        <section id="tab-coach" class="hidden space-y-4">
+            <!-- Automatische Progressie Card -->
+            <div class="bg-gradient-to-br from-teal-500 via-emerald-500 to-cyan-500 rounded-3xl p-5 text-white shadow-lg shadow-teal-200/60">
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="bg-white/25 p-1.5 rounded-xl text-sm">🚀</span>
+                    <h2 class="text-base font-black">Slimme Progressie</h2>
+                </div>
+                <p id="progression-suggestion-text" class="text-xs text-white/95 leading-relaxed font-medium">
+                    Voltooi je workouts om automatisch moeilijkere varianten en extra herhalingen te ontgrendelen!
+                </p>
+                <div class="mt-3 flex items-center justify-between bg-white/20 backdrop-blur-sm rounded-2xl p-3">
+                    <div>
+                        <p class="text-[10px] uppercase tracking-wider font-bold text-teal-50">Huidig Niveau</p>
+                        <p class="text-sm font-black" id="coach-level-label">Level 1 • Intermediate</p>
+                    </div>
+                    <button onclick="levelUpProgression()" class="bg-white text-teal-700 font-extrabold text-xs px-3.5 py-2 rounded-xl shadow-sm active:scale-95 transition">
+                        Level Up +
+                    </button>
+                </div>
+            </div>
+
+            <!-- AI Coach Chat -->
+            <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100">
+                <div class="flex items-center gap-2.5 mb-3">
+                    <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-orange-100 to-rose-100 text-orange-600 flex items-center justify-center font-bold text-lg">🤖</div>
+                    <div>
+                        <h3 class="text-sm font-black text-slate-900">Jouw SparkFit Coach</h3>
+                        <p class="text-[11px] text-slate-500 font-medium">Vraag om techniektips, motivatie of alternatieven</p>
+                    </div>
+                </div>
+                <div id="chat-messages" class="space-y-2.5 max-h-60 overflow-y-auto mb-3 p-1">
+                    <div class="bg-slate-100 text-slate-800 rounded-2xl rounded-tl-sm p-3 text-xs leading-relaxed">
+                        Hoi! Ik sta voor je klaar. Vraag me gerust om tips voor een oefening, hoe je je push-up board of pilates bar gebruikt, of wat je kunt doen als je een keer wat minder energie hebt!
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <input id="chat-input" type="text" placeholder="Stel een vraag aan je coach..." class="flex-1 bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-400" onkeypress="if(event.key==='Enter') sendCoachMessage()">
+                    <button onclick="sendCoachMessage()" class="bg-gradient-to-r from-orange-500 to-rose-500 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold shadow-sm active:scale-95 transition shrink-0">
+                        Stuur
+                    </button>
+                </div>
+            </div>
+
+            <!-- Oefeningen Bibliotheek -->
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+                <h3 class="text-sm font-black text-slate-900 mb-2">Techniek, Tips &amp; Tricks</h3>
+                <input id="library-search" type="text" oninput="renderLibrary()" placeholder="Zoek oefening (bijv. Hollow Body, Pike)..." class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2 text-xs mb-3 focus:outline-none focus:ring-2 focus:ring-orange-400">
+                <div id="library-list" class="space-y-2.5">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-lg border-t border-slate-200/80 px-2 pb-safe">
+        <div class="max-w-md mx-auto grid grid-cols-4 h-16">
+            <button onclick="switchTab('vandaag')" id="nav-vandaag" class="flex flex-col items-center justify-center gap-1 text-orange-600 font-extrabold transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                <span class="text-[10px]">Vandaag</span>
+            </button>
+            <button onclick="switchTab('challenges')" id="nav-challenges" class="flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+                <span class="text-[10px]">Challenges</span>
+            </button>
+            <button onclick="switchTab('voortgang')" id="nav-voortgang" class="flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                <span class="text-[10px]">Voortgang</span>
+            </button>
+            <button onclick="switchTab('coach')" id="nav-coach" class="flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span class="text-[10px]">Coach</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Settings, Name & Reminder Modal -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-black text-slate-900">Profiel &amp; Reminder</h3>
+                <button onclick="closeSettingsModal()" class="p-1.5 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Jouw voornaam (persoonlijke begroeting)</label>
+                    <input id="user-name-input" type="text" placeholder="Bijv. Sam, Lisa, Daan..." class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-400">
+                </div>
+                <div class="pt-3 border-t border-slate-100">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Dagelijkse reminder tijdstip</label>
+                    <input id="reminder-time-input" type="time" value="08:00" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-400">
+                    <p class="text-[11px] text-slate-500 mt-1.5">Download een terugkerende agenda-herinnering zodat je telefoon je elke dag een seintje geeft.</p>
+                </div>
+                <button onclick="saveProfileAndClose()" class="w-full py-3 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 text-white font-extrabold text-sm shadow-md active:scale-95 transition">
+                    Opslaan
+                </button>
+                <button onclick="downloadICS()" class="w-full py-3 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 font-bold text-xs transition flex items-center justify-center gap-2">
+                    <span>📅</span> Zet in mijn Agenda (.ics)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Message -->
+    <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl whitespace-nowrap">
+        Opgeslagen!
+    </div>
+
+    <script>
+        // --- CHALLENGES DATABASE ---
+        const CHALLENGES = [
+            {
+                id: 'fullbody-21',
+                name: 'Full Body Fit in 21 Dagen',
+                icon: '⚡',
+                days: 21,
+                desc: 'Elke dag 10–15 min werken aan algemene conditie, kracht en soepelheid.',
+                gradient: 'from-orange-500 to-rose-500',
+                pattern: ['fullbody', 'core', 'upper', 'mobility', 'fullbody', 'upper', 'mobility']
+            },
+            {
+                id: 'pushup-30',
+                name: '30-Dagen Push-up Challenge',
+                icon: '💪',
+                days: 30,
+                desc: 'Bouw gestructureerd op van 10 naar 30 strakke push-ups met goede techniek.',
+                gradient: 'from-rose-500 to-pink-600',
+                pattern: ['upper', 'core', 'upper', 'mobility', 'upper', 'fullbody', 'mobility']
+            },
+            {
+                id: 'core-14',
+                name: 'Core & Abs Challenge',
+                icon: '🔥',
+                days: 14,
+                desc: 'Versterk je buikspieren en onderrug met compacte dagelijkse core-sessies.',
+                gradient: 'from-amber-500 to-orange-500',
+                pattern: ['core', 'fullbody', 'core', 'mobility', 'core', 'upper', 'mobility']
+            },
+            {
+                id: 'mobility-14',
+                name: 'Mobility & Flexibiliteit Reset',
+                icon: '🧘',
+                days: 14,
+                desc: 'Word soepeler, verminder stijfheid en voel je elke dag energieker.',
+                gradient: 'from-teal-500 to-emerald-500',
+                pattern: ['mobility', 'core', 'mobility', 'fullbody', 'mobility', 'core', 'mobility']
+            },
+            {
+                id: 'handstand-28',
+                name: 'Handstand & Kracht Foundations',
+                icon: '🤸',
+                days: 28,
+                desc: 'Bouw schouderkracht, polscontrole en balans op richting een sterke handstand.',
+                gradient: 'from-indigo-500 to-purple-500',
+                pattern: ['upper', 'mobility', 'core', 'upper', 'mobility', 'fullbody', 'mobility']
+            }
+        ];
+
+        const DAILY_QUOTES = [
+            'Elke minuut beweging geeft energie voor de rest van je dag.',
+            'Consistentie wint altijd van perfectie. Lekker bezig!',
+            'Kleine dagelijkse overwinningen zorgen voor blijvend resultaat.',
+            'Je hoeft niet perfect te starten, je moet gewoon starten.',
+            'Sterk, fit en energiek—stap voor stap, dag voor dag!'
+        ];
+
+        const FOCUS_MODES = [
+            { id: 'core', label: 'Core & Stabiliteit', duration: '~12 min' },
+            { id: 'upper', label: 'Upper Body Kracht', duration: '~14 min' },
+            { id: 'fullbody', label: 'Full Body Flow', duration: '~15 min' },
+            { id: 'mobility', label: 'Mobility & Soepelheid', duration: '~10 min' }
+        ];
+
+        const DAYS_NL = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag', 'Zondag'];
+
+        // --- OEFENINGEN DATABASE (Algemeen fit & conditie, met equipment opties) ---
+        const EXERCISES = [
+            // CORE & STABILITEIT
+            {
+                id: 'hollow-body',
+                name: 'Hollow Body Hold',
+                focus: 'core',
+                equipment: ['bodyweight'],
+                sets: 3, reps: '30–40 sec', rest: 35,
+                desc: 'Druk je onderrug stevig in de grond, til schouderbladen en gestrekte benen licht op. Houd spanning als een banaan.',
+                tips: 'Trek je navel naar binnen. Wordt het te zwaar? Trek één of beide knieën licht in.',
+                progression: 'Hollow Body Rocks (zachtjes heen en weer wiegen)',
+                svgType: 'core'
+            },
+            {
+                id: 'dead-bug',
+                name: 'Dead Bug',
+                focus: 'core',
+                equipment: ['bodyweight'],
+                sets: 3, reps: '10 per kant', rest: 30,
+                desc: 'Lig op je rug met armen omhoog en knieën in 90°. Strek tegelijk je rechterarm en linkerbeen uit vlak boven de grond.',
+                tips: 'Beweeg langzaam en gecontroleerd. Laat je onderrug op geen enkel moment hol trekken.',
+                progression: 'Dead Bug met 3 sec pauze onderin',
+                svgType: 'core'
+            },
+            {
+                id: 'plank-shoulder-taps',
+                name: 'Plank Shoulder Taps',
+                focus: 'core',
+                equipment: ['bodyweight', 'pushupboard'],
+                sets: 3, reps: '16 taps totaal', rest: 30,
+                desc: 'Start in een hoge plank (of op het push-up board voor extra polscomfort). Tik met je hand rustig de tegenovergestelde schouder aan.',
+                tips: 'Zet je voeten iets breder en houd je heupen zo stil mogelijk.',
+                progression: 'Feet-Elevated Plank Shoulder Taps',
+                svgType: 'plank'
+            },
+            // UPPER BODY PUSH / PULL
+            {
+                id: 'diamond-pushup',
+                name: 'Diamond Push-Up',
+                focus: 'upper',
+                equipment: ['bodyweight'],
+                sets: 3, reps: '10–12 reps', rest: 45,
+                desc: 'Plaats duimen en wijsvingers tegen elkaar in een diamantvorm onder je borst. Zak rustig omlaag en druk krachtig uit.',
+                tips: 'Houd je ellebogen dicht langs je ribben en span je bilspieren aan voor een rechte lijn.',
+                progression: 'Decline Diamond Push-Ups (voeten verhoogd)',
+                svgType: 'pushup'
+            },
+            {
+                id: 'board-wide-press',
+                name: 'Push-Up Board Wide Press',
+                focus: 'upper',
+                equipment: ['pushupboard'],
+                sets: 3, reps: '12–15 reps', rest: 45,
+                desc: 'Zet de handgrepen op de brede borstpositie van je push-up board voor een diepe, polsvriendelijke stretch.',
+                tips: 'Houd 1 seconde vast onderin voor maximale spierspanning.',
+                progression: 'Slow Eccentric Wide Press (3 sec zakken)',
+                svgType: 'pushup'
+            },
+            {
+                id: 'pilates-row',
+                name: 'Pilates Bar Bent-Over Row',
+                focus: 'upper',
+                equipment: ['pilatesbar'],
+                sets: 3, reps: '12–15 reps', rest: 40,
+                desc: 'Ga op het midden van de elastieken staan, buig voorover met een rechte rug en trek de pilates bar krachtig naar je navel.',
+                tips: 'Knijp je schouderbladen 1 seconde samen bovenin. Laat de bar langzaam terugzakken.',
+                progression: 'Single-Arm Row of extra spanning op de banden',
+                svgType: 'row'
+            },
+            {
+                id: 'pike-pushup',
+                name: 'Pike Push-Up',
+                focus: 'upper',
+                equipment: ['bodyweight', 'pushupboard'],
+                sets: 3, reps: '8–10 reps', rest: 45,
+                desc: 'Vorm een omgekeerde V met je lichaam. Buig je ellebogen en breng je kruin schuin naar voren richting de vloer.',
+                tips: 'Druk je schouders actief weg van je oren aan de bovenkant van de beweging.',
+                progression: 'Elevated Pike Push-Ups (voeten op een stoel)',
+                svgType: 'pushup'
+            },
+            // FULL BODY FLOW & CONDITIONING
+            {
+                id: 'archer-squat',
+                name: 'Archer Squat (Cossack)',
+                focus: 'fullbody',
+                equipment: ['bodyweight', 'pilatesbar'],
+                sets: 3, reps: '8 per kant', rest: 40,
+                desc: 'Stap heel wijd uit. Zak door één been terwijl het andere been gestrekt blijft en de tenen omhoog wijzen.',
+                tips: 'Houd je hiel op de grond en je borst trots omhoog. Je kunt de pilates bar op je schouders leggen.',
+                progression: 'Diepere pause-reps zonder steun',
+                svgType: 'squat'
+            },
+            {
+                id: 'glute-bridge-march',
+                name: 'Glute Bridge March',
+                focus: 'fullbody',
+                equipment: ['bodyweight'],
+                sets: 3, reps: '12 per kant', rest: 35,
+                desc: 'Duw je heupen omhoog in een brugpositie. Til om de beurt rustig één knie op zonder dat je heupen wegzakken.',
+                tips: 'Focus op de spanning in je billen en hamstrings, niet in je onderrug.',
+                progression: 'Single-Leg Glute Bridge (3x10)',
+                svgType: 'core'
+            },
+            {
+                id: 'pilates-overhead-press',
+                name: 'Pilates Bar Thruster',
+                focus: 'fullbody',
+                equipment: ['pilatesbar'],
+                sets: 3, reps: '12 reps', rest: 40,
+                desc: 'Sta op de banden met de bar op schouderhoogte. Zak in een squat en duw de bar in één vloeiende beweging boven je hoofd.',
+                tips: 'Span je buikspieren aan zodra je de bar uitduwt zodat je niet hol gaat staan.',
+                progression: 'Sneller tempo met gecontroleerde landing',
+                svgType: 'squat'
+            },
+            // MOBILITY & SOEPELHEID
+            {
+                id: 'bird-dog',
+                name: 'Bird-Dog',
+                focus: 'mobility',
+                equipment: ['bodyweight'],
+                sets: 3, reps: '8 per kant', rest: 25,
+                desc: 'Op handen en knieën: strek rechterarm en linkerbeen volledig uit. Houd 2 seconden vast en wissel rustig.',
+                tips: 'Stel je voor dat er een glas water op je onderrug staat dat niet mag omvallen.',
+                progression: 'Bird-Dog Elbow-to-Knee Crunch',
+                svgType: 'plank'
+            },
+            {
+                id: 'cat-cow-rotation',
+                name: 'Cat-Cow & Thoracic Rotation',
+                focus: 'mobility',
+                equipment: ['bodyweight'],
+                sets: 2, reps: '8 per kant', rest: 20,
+                desc: 'Wissel tussen hol en bol maken van de rug, en draai vervolgens één arm open richting het plafond.',
+                tips: 'Volg je hand met je ogen en adem rustig uit bij de draaiing.',
+                progression: 'Blijf 5 seconden in de open twist hangen',
+                svgType: 'plank'
+            },
+            {
+                id: 'pilates-band-pullapart',
+                name: 'Pilates Bar Chest Opener',
+                focus: 'mobility',
+                equipment: ['pilatesbar'],
+                sets: 3, reps: '12 reps', rest: 25,
+                desc: 'Houd de pilates bar voor je op borsthoogte en open je schouders rustig met lichte spanning op de elastieken.',
+                tips: 'Laat je schouders laag (weg van de oren) en voel de stretch over je borst.',
+                progression: 'Langzamere terugkeer (4 sec)',
+                svgType: 'row'
+            }
+        ];
+
+        // --- APP STATE (persisted in localStorage) ---
+        let state = {
+            userName: '',
+            equipment: { bodyweight: true, pushupboard: false, pilatesbar: false },
+            activeChallengeId: 'fullbody-21',
+            challengeDay: 1,
+            manualFocusOverride: null, // null = auto from challenge
+            checkedSets: {},
+            history: [],
+            level: 1,
+            reminderTime: '08:00'
+        };
+
+        try {
+            const saved = localStorage.getItem('sparkfit_state_v1');
+            if (saved) state = { ...state, ...JSON.parse(saved) };
+        } catch (e) {}
+
+        function saveState() {
+            try { localStorage.setItem('sparkfit_state_v1', JSON.stringify(state)); } catch (e) {}
+        }
+
+        function getActiveChallenge() {
+            return CHALLENGES.find(c => c.id === state.activeChallengeId) || CHALLENGES[0];
+        }
+
+        function getTodaysFocusId() {
+            if (state.manualFocusOverride) return state.manualFocusOverride;
+            const ch = getActiveChallenge();
+            const dayIndex = (state.challengeDay - 1) % ch.pattern.length;
+            return ch.pattern[dayIndex];
+        }
+
+        // --- GREETING ---
+        function renderGreeting() {
+            const hr = new Date().getHours();
+            let greet = 'Goedemorgen';
+            if (hr >= 12 && hr < 18) greet = 'Goedemiddag';
+            else if (hr >= 18) greet = 'Goedenavond';
+            const namePart = state.userName ? `, ${state.userName}` : '';
+            document.getElementById('greeting-title').textContent = `${greet}${namePart}!`;
+
+            const quoteIdx = new Date().getDate() % DAILY_QUOTES.length;
+            document.getElementById('daily-quote').textContent = `"${DAILY_QUOTES[quoteIdx]}"`;
+
+            const ch = getActiveChallenge();
+            document.getElementById('hero-challenge-icon').textContent = ch.icon;
+            document.getElementById('hero-challenge-name').textContent = ch.name;
+            document.getElementById('hero-challenge-day').textContent = `Dag ${Math.min(state.challengeDay, ch.days)} / ${ch.days}`;
+        }
+
+        // --- SVG ILLUSTRATION GENERATOR ---
+        function getExerciseSVG(type) {
+            const common = 'class="w-full h-full" viewBox="0 0 120 80" fill="none" xmlns="http://www.w3.org/2000/svg"';
+            if (type === 'pushup') {
+                return `<svg ${common}>
+                    <line x1="10" y1="68" x2="110" y2="68" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round"/>
+                    <g class="svg-animate-bounce">
+                        <circle cx="88" cy="38" r="7" fill="#F43F5E"/>
+                        <line x1="82" y1="42" x2="34" y2="54" stroke="#0F172A" stroke-width="6" stroke-linecap="round"/>
+                        <line x1="78" y1="44" x2="80" y2="65" stroke="#FB923C" stroke-width="4.5" stroke-linecap="round"/>
+                        <line x1="34" y1="54" x2="18" y2="65" stroke="#0F172A" stroke-width="5" stroke-linecap="round"/>
+                    </g>
+                </svg>`;
+            }
+            if (type === 'core') {
+                return `<svg ${common}>
+                    <line x1="10" y1="68" x2="110" y2="68" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round"/>
+                    <g class="svg-animate-tilt">
+                        <circle cx="32" cy="40" r="7" fill="#F97316"/>
+                        <path d="M36 46 Q60 64 88 46" stroke="#0F172A" stroke-width="6" stroke-linecap="round" fill="none"/>
+                        <line x1="38" y1="46" x2="20" y2="30" stroke="#14B8A6" stroke-width="4" stroke-linecap="round"/>
+                        <line x1="88" y1="46" x2="104" y2="32" stroke="#0F172A" stroke-width="5" stroke-linecap="round"/>
+                    </g>
+                </svg>`;
+            }
+            if (type === 'row') {
+                return `<svg ${common}>
+                    <line x1="10" y1="68" x2="110" y2="68" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round"/>
+                    <circle cx="72" cy="24" r="7" fill="#14B8A6"/>
+                    <line x1="68" y1="30" x2="48" y2="48" stroke="#0F172A" stroke-width="6" stroke-linecap="round"/>
+                    <line x1="48" y1="48" x2="48" y2="66" stroke="#0F172A" stroke-width="5" stroke-linecap="round"/>
+                    <g class="svg-animate-bounce">
+                        <line x1="62" y1="36" x2="78" y2="54" stroke="#F43F5E" stroke-width="4.5" stroke-linecap="round"/>
+                        <line x1="68" y1="54" x2="88" y2="54" stroke="#F97316" stroke-width="4" stroke-linecap="round"/>
+                        <line x1="78" y1="54" x2="48" y2="66" stroke="#94A3B8" stroke-width="2" stroke-dasharray="3 2"/>
+                    </g>
+                </svg>`;
+            }
+            if (type === 'squat') {
+                return `<svg ${common}>
+                    <line x1="10" y1="68" x2="110" y2="68" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round"/>
+                    <g class="svg-animate-bounce">
+                        <circle cx="60" cy="20" r="7" fill="#F97316"/>
+                        <line x1="60" y1="28" x2="60" y2="48" stroke="#0F172A" stroke-width="6" stroke-linecap="round"/>
+                        <line x1="60" y1="48" x2="40" y2="66" stroke="#0F172A" stroke-width="5" stroke-linecap="round"/>
+                        <line x1="60" y1="48" x2="82" y2="66" stroke="#14B8A6" stroke-width="5" stroke-linecap="round"/>
+                    </g>
+                </svg>`;
+            }
+            return `<svg ${common}>
+                <line x1="10" y1="68" x2="110" y2="68" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="80" cy="34" r="7" fill="#14B8A6"/>
+                <line x1="74" y1="40" x2="42" y2="42" stroke="#0F172A" stroke-width="6" stroke-linecap="round"/>
+                <line x1="70" y1="42" x2="70" y2="66" stroke="#0F172A" stroke-width="4.5" stroke-linecap="round"/>
+                <line x1="42" y1="42" x2="42" y2="66" stroke="#0F172A" stroke-width="4.5" stroke-linecap="round"/>
+                <g class="svg-animate-tilt">
+                    <line x1="74" y1="40" x2="98" y2="32" stroke="#F43F5E" stroke-width="4" stroke-linecap="round"/>
+                    <line x1="42" y1="42" x2="18" y2="36" stroke="#F97316" stroke-width="4.5" stroke-linecap="round"/>
+                </g>
+            </svg>`;
+        }
+
+        // --- TAB NAVIGATION ---
+        function switchTab(tabId) {
+            ['vandaag', 'challenges', 'voortgang', 'coach'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabId);
+                const nav = document.getElementById(`nav-${t}`);
+                if (t === tabId) {
+                    nav.classList.add('text-orange-600', 'font-extrabold');
+                    nav.classList.remove('text-slate-400', 'font-semibold');
+                } else {
+                    nav.classList.remove('text-orange-600', 'font-extrabold');
+                    nav.classList.add('text-slate-400', 'font-semibold');
+                }
+            });
+            if (tabId === 'voortgang') renderProgress();
+            if (tabId === 'challenges') renderChallenges();
+            if (tabId === 'coach') renderLibrary();
+        }
+
+        // --- EQUIPMENT & OPTIONAL FOCUS ---
+        function toggleEquipment(type) {
+            if (type === 'bodyweight') {
+                state.equipment = { bodyweight: true, pushupboard: false, pilatesbar: false };
+            } else {
+                state.equipment[type] = !state.equipment[type];
+                state.equipment.bodyweight = true;
+            }
+            saveState();
+            renderEquipmentButtons();
+            renderWorkout();
+        }
+
+        function renderEquipmentButtons() {
+            const map = {
+                bodyweight: { el: document.getElementById('eq-bodyweight'), active: !state.equipment.pushupboard && !state.equipment.pilatesbar },
+                pushupboard: { el: document.getElementById('eq-pushupboard'), active: state.equipment.pushupboard },
+                pilatesbar: { el: document.getElementById('eq-pilatesbar'), active: state.equipment.pilatesbar }
+            };
+            Object.values(map).forEach(({ el, active }) => {
+                if (active) {
+                    el.className = 'px-3 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 bg-gradient-to-r from-orange-500 to-rose-500 text-white border-transparent shadow-sm active:scale-95';
+                } else {
+                    el.className = 'px-3 py-1.5 rounded-full text-xs font-semibold border transition flex items-center gap-1.5 bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 active:scale-95';
+                }
+            });
+        }
+
+        function renderFocusChips() {
+            const activeFocus = getTodaysFocusId();
+            const container = document.getElementById('focus-chips');
+            const autoBtn = `<button onclick="setFocusOverride(null)" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition ${!state.manualFocusOverride ? 'bg-teal-500 text-white border-teal-500' : 'bg-white text-slate-600 border-slate-200'}">Auto (Challenge)</button>`;
+            const modeBtns = FOCUS_MODES.map(mode => {
+                const active = state.manualFocusOverride === mode.id;
+                return `<button onclick="setFocusOverride('${mode.id}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}">${mode.label}</button>`;
+            }).join('');
+            container.innerHTML = autoBtn + modeBtns;
+
+            const current = FOCUS_MODES.find(m => m.id === activeFocus);
+            document.getElementById('today-focus-subtitle').textContent = state.manualFocusOverride
+                ? `Handmatig gekozen: ${current.label}`
+                : `Automatisch via challenge: ${current.label}`;
+            document.getElementById('today-duration-badge').textContent = current.duration;
+            document.getElementById('override-badge').classList.toggle('hidden', !state.manualFocusOverride);
+        }
+
+        function setFocusOverride(id) {
+            state.manualFocusOverride = id;
+            saveState();
+            renderFocusChips();
+            renderWorkout();
+        }
+
+        // --- WORKOUT & PROGRESS RING ---
+        function getTodaysExercises() {
+            const focusId = getTodaysFocusId();
+            return EXERCISES.filter(ex => {
+                if (ex.focus !== focusId) return false;
+                if (ex.equipment.includes('bodyweight')) return true;
+                if (state.equipment.pushupboard && ex.equipment.includes('pushupboard')) return true;
+                if (state.equipment.pilatesbar && ex.equipment.includes('pilatesbar')) return true;
+                return false;
+            });
+        }
+
+        function updateProgressRing(items) {
+            let totalSets = 0;
+            let doneSets = 0;
+            items.forEach(ex => {
+                const sets = state.checkedSets[ex.id] || [];
+                totalSets += ex.sets;
+                doneSets += sets.filter(Boolean).length;
+            });
+            const pct = totalSets === 0 ? 0 : Math.round((doneSets / totalSets) * 100);
+            const circumference = 163.36;
+            const offset = circumference - (pct / 100) * circumference;
+            document.getElementById('workout-ring').style.strokeDashoffset = offset;
+            document.getElementById('workout-ring-text').textContent = `${pct}%`;
+        }
+
+        function renderWorkout() {
+            const list = document.getElementById('workout-list');
+            const items = getTodaysExercises();
+            updateProgressRing(items);
+
+            list.innerHTML = items.map(ex => {
+                if (!state.checkedSets[ex.id]) state.checkedSets[ex.id] = Array(ex.sets).fill(false);
+                const sets = state.checkedSets[ex.id];
+                const allDone = sets.every(Boolean);
+                const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(ex.name + ' proper form tutorial')}`;
+                const levelBonus = state.level > 1 ? ` (Lv.${state.level})` : '';
+
+                return `
+                <div class="bg-white rounded-3xl p-4 shadow-sm border ${allDone ? 'border-emerald-300 bg-emerald-50/30' : 'border-slate-100'} transition">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="w-16 h-12 rounded-2xl bg-gradient-to-br from-slate-50 to-orange-50/40 border border-slate-100 shrink-0 overflow-hidden p-1">
+                            ${getExerciseSVG(ex.svgType)}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <h3 class="text-sm font-extrabold text-slate-900 truncate">${ex.name}${levelBonus}</h3>
+                                ${ex.equipment.includes('pushupboard') && !ex.equipment.includes('bodyweight') ? '<span class="text-[9px] font-bold bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded">Board</span>' : ''}
+                                ${ex.equipment.includes('pilatesbar') && !ex.equipment.includes('bodyweight') ? '<span class="text-[9px] font-bold bg-teal-100 text-teal-700 px-1.5 py-0.5 rounded">Bar</span>' : ''}
+                            </div>
+                            <p class="text-xs font-bold text-rose-500 mt-0.5">${ex.sets} sets × ${ex.reps} • ${ex.rest}s rust</p>
+                        </div>
+                    </div>
+
+                    <!-- Set Checkboxes & Rest Timer -->
+                    <div class="mt-3 flex items-center justify-between gap-2">
+                        <div class="flex gap-1.5">
+                            ${sets.map((done, idx) => `
+                                <button onclick="toggleSet('${ex.id}', ${idx}, ${ex.rest})" class="w-9 h-9 rounded-xl border text-xs font-extrabold transition active:scale-90 flex items-center justify-center ${done ? 'bg-gradient-to-br from-emerald-500 to-teal-500 border-transparent text-white shadow-sm' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+                                    ${done ? '✓' : idx + 1}
+                                </button>
+                            `).join('')}
+                        </div>
+                        <button onclick="startRestTimer(${ex.rest})" class="px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-bold transition active:scale-95">
+                            ⏱ ${ex.rest}s
+                        </button>
+                    </div>
+
+                    <!-- Expandable Coach Instructie -->
+                    <details class="mt-3 pt-2.5 border-t border-slate-100 group">
+                        <summary class="text-xs font-bold text-slate-500 cursor-pointer flex items-center justify-between list-none">
+                            <span>Techniek, tips &amp; video</span>
+                            <span class="group-open:rotate-180 transition text-[10px] text-orange-500">▼</span>
+                        </summary>
+                        <div class="mt-2.5 space-y-2 text-xs text-slate-600 leading-relaxed">
+                            <p><strong class="text-slate-800">Uitvoering:</strong> ${ex.desc}</p>
+                            <p><strong class="text-slate-800">Tip:</strong> ${ex.tips}</p>
+                            <div class="flex items-center justify-between pt-1.5 border-t border-slate-100">
+                                <span class="text-[11px] font-bold text-teal-700">↗ Volgende stap: ${ex.progression}</span>
+                                <a href="${ytUrl}" target="_blank" rel="noopener noreferrer" class="shrink-0 bg-rose-50 text-rose-600 border border-rose-100 font-bold px-2.5 py-1 rounded-lg text-[11px]">
+                                    ▶ Video
+                                </a>
+                            </div>
+                        </div>
+                    </details>
+                </div>`;
+            }).join('');
+        }
+
+        function toggleSet(exId, idx, restSec) {
+            if (!state.checkedSets[exId]) return;
+            const newVal = !state.checkedSets[exId][idx];
+            state.checkedSets[exId][idx] = newVal;
+            saveState();
+            renderWorkout();
+            if (newVal) startRestTimer(restSec);
+        }
+
+        // --- CHALLENGES TAB ---
+        function renderChallenges() {
+            const list = document.getElementById('challenges-list');
+            list.innerHTML = CHALLENGES.map(ch => {
+                const isActive = ch.id === state.activeChallengeId;
+                return `
+                <div class="bg-white rounded-3xl p-4 shadow-sm border-2 ${isActive ? 'border-orange-400' : 'border-slate-100'} transition">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br ${ch.gradient} text-white flex items-center justify-center text-xl shadow-sm shrink-0">
+                            ${ch.icon}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-sm font-black text-slate-900">${ch.name}</h3>
+                                <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">${ch.days} dagen</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1 leading-relaxed">${ch.desc}</p>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex justify-end">
+                        ${isActive
+                            ? `<span class="text-xs font-extrabold text-orange-600 bg-orange-50 px-3 py-1.5 rounded-xl border border-orange-200">✓ Actieve Challenge (Dag ${state.challengeDay})</span>`
+                            : `<button onclick="selectChallenge('${ch.id}')" class="text-xs font-extrabold text-white bg-slate-900 hover:bg-orange-500 px-4 py-2 rounded-xl transition active:scale-95">Start Challenge</button>`
+                        }
+                    </div>
+                </div>`;
+            }).join('');
+
+            // Render automatic week preview for active challenge
+            const active = getActiveChallenge();
+            const preview = document.getElementById('challenge-week-preview');
+            preview.innerHTML = DAYS_NL.map((day, idx) => {
+                const focusId = active.pattern[idx % active.pattern.length];
+                const mode = FOCUS_MODES.find(m => m.id === focusId);
+                return `
+                    <div class="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
+                        <span class="text-xs font-bold text-slate-800">${day}</span>
+                        <span class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full">${mode.label} • ${mode.duration}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectChallenge(id) {
+            state.activeChallengeId = id;
+            state.challengeDay = 1;
+            state.manualFocusOverride = null;
+            state.checkedSets = {};
+            saveState();
+            renderGreeting();
+            renderFocusChips();
+            renderWorkout();
+            renderChallenges();
+            showToast('Nieuwe challenge gestart! Schema is aangepast.');
+        }
+
+        // --- REST TIMER ---
+        let restInterval = null;
+        let restRemaining = 0;
+
+        function startRestTimer(seconds) {
+            stopRestTimer();
+            restRemaining = seconds;
+            document.getElementById('rest-timer-bar').classList.remove('hidden');
+            document.getElementById('rest-timer-display').textContent = restRemaining;
+            restInterval = setInterval(() => {
+                restRemaining--;
+                document.getElementById('rest-timer-display').textContent = restRemaining;
+                if (restRemaining <= 0) {
+                    stopRestTimer();
+                    playTimerChime();
+                    showToast('Rust voorbij! Op naar je volgende set.');
+                }
+            }, 1000);
+        }
+
+        function addRestTime(sec) {
+            restRemaining += sec;
+            document.getElementById('rest-timer-display').textContent = restRemaining;
+        }
+
+        function stopRestTimer() {
+            if (restInterval) clearInterval(restInterval);
+            restInterval = null;
+            document.getElementById('rest-timer-bar').classList.add('hidden');
+        }
+
+        function playTimerChime() {
+            try {
+                const synth = new Tone.Synth().toDestination();
+                synth.triggerAttackRelease('C5', '8n');
+            } catch (e) {}
+        }
+
+        // --- COMPLETE WORKOUT + CONFETTI ---
+        function getTodayStr() {
+            return new Date().toISOString().split('T')[0];
+        }
+
+        function completeWorkout() {
+            const today = getTodayStr();
+            const ch = getActiveChallenge();
+            const currentFocus = FOCUS_MODES.find(m => m.id === getTodaysFocusId());
+            const usedEq = ['Lichaamsgewicht'];
+            if (state.equipment.pushupboard) usedEq.push('Push-up Board');
+            if (state.equipment.pilatesbar) usedEq.push('Pilates Bar');
+
+            const existingIdx = state.history.findIndex(h => h.date === today);
+            const entry = {
+                date: today,
+                focus: currentFocus.label,
+                challenge: ch.name,
+                duration: currentFocus.duration,
+                equipment: usedEq.join(', ')
+            };
+            if (existingIdx >= 0) state.history[existingIdx] = entry;
+            else {
+                state.history.unshift(entry);
+                if (state.challengeDay < ch.days) state.challengeDay++;
+            }
+
+            state.checkedSets = {};
+            state.manualFocusOverride = null;
+            saveState();
+            updateHeaderStreak();
+            renderGreeting();
+            renderFocusChips();
+            renderWorkout();
+            document.getElementById('reminder-banner').classList.add('hidden');
+
+            // Celebration confetti!
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 90, spread: 70, origin: { y: 0.65 }, colors: ['#F97316', '#F43F5E', '#14B8A6', '#FBBF24'] });
+            }
+            showToast('🎉 Fantastisch gedaan! Workout opgeslagen.');
+        }
+
+        // --- STREAK & PROGRESS ---
+        function calcStreak() {
+            const dates = new Set(state.history.map(h => h.date));
+            let streak = 0;
+            const d = new Date();
+            if (!dates.has(d.toISOString().split('T')[0])) d.setDate(d.getDate() - 1);
+            while (dates.has(d.toISOString().split('T')[0])) {
+                streak++;
+                d.setDate(d.getDate() - 1);
+            }
+            return streak;
+        }
+
+        function updateHeaderStreak() {
+            document.getElementById('header-streak').textContent = calcStreak();
+        }
+
+        function renderProgress() {
+            const streak = calcStreak();
+            document.getElementById('stat-streak').textContent = streak;
+            document.getElementById('stat-best-streak').textContent = Math.max(streak, state.history.length ? Math.min(state.history.length, streak + 1) : 0);
+            document.getElementById('stat-total').textContent = state.history.length;
+
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth();
+            const monthNames = ['Januari','Februari','Maart','April','Mei','Juni','Juli','Augustus','September','Oktober','November','December'];
+            document.getElementById('calendar-month-label').textContent = `${monthNames[month]} ${year}`;
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const offset = firstDay === 0 ? 6 : firstDay - 1;
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const doneDates = new Set(state.history.map(h => h.date));
+
+            let gridHtml = '';
+            for (let i = 0; i < offset; i++) gridHtml += '<div></div>';
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const isDone = doneDates.has(dateStr);
+                const isToday = day === now.getDate();
+                gridHtml += `<div class="aspect-square rounded-xl flex items-center justify-center text-xs font-extrabold ${isDone ? 'bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-sm' : isToday ? 'bg-orange-50 text-orange-600 border-2 border-orange-300' : 'bg-slate-50 text-slate-600'}">${day}</div>`;
+            }
+            document.getElementById('calendar-grid').innerHTML = gridHtml;
+
+            const histEl = document.getElementById('history-list');
+            if (state.history.length === 0) {
+                histEl.innerHTML = '<p class="text-xs text-slate-400">Nog geen workouts gelogd. Rond je eerste sessie af bij Vandaag!</p>';
+            } else {
+                histEl.innerHTML = state.history.slice(0, 8).map(h => `
+                    <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                        <div>
+                            <p class="text-xs font-extrabold text-slate-900">${h.focus}</p>
+                            <p class="text-[11px] text-slate-500">${h.date} • ${h.equipment}</p>
+                        </div>
+                        <span class="text-xs font-extrabold text-teal-600">${h.duration}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // --- COACH & LIBRARY ---
+        function levelUpProgression() {
+            state.level++;
+            saveState();
+            document.getElementById('coach-level-label').textContent = `Level ${state.level} • Intermediate+`;
+            document.getElementById('progression-suggestion-text').textContent = `Top bezig! Je zit nu op Level ${state.level}. Probeer bij je volgende sessie de "Volgende stap"-varianten uit of voeg 2 extra herhalingen per set toe.`;
+            renderWorkout();
+            showToast(`Niveau verhoogd naar Level ${state.level}!`);
+        }
+
+        function renderLibrary() {
+            const q = (document.getElementById('library-search').value || '').toLowerCase();
+            const list = document.getElementById('library-list');
+            const filtered = EXERCISES.filter(ex => ex.name.toLowerCase().includes(q) || ex.desc.toLowerCase().includes(q));
+            list.innerHTML = filtered.map(ex => `
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-extrabold text-slate-900">${ex.name}</p>
+                        <span class="text-[10px] font-bold text-orange-600 uppercase">${ex.focus}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-600 mt-1">${ex.desc}</p>
+                    <p class="text-[11px] text-teal-700 font-bold mt-1">↗ Progressie: ${ex.progression}</p>
+                </div>
+            `).join('');
+        }
+
+        function sendCoachMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+            const box = document.getElementById('chat-messages');
+            box.innerHTML += `<div class="bg-gradient-to-r from-orange-500 to-rose-500 text-white rounded-2xl rounded-tr-sm p-3 text-xs ml-8 font-medium">${text}</div>`;
+
+            let reply = 'Goede vraag! Zorg bij elke oefening voor een actieve core en rustige, gecontroleerde herhalingen. Wil je het zwaarder maken? Vertraag het zakken (3 sec) of kies de progressie-variant.';
+            const low = text.toLowerCase();
+            if (low.includes('push-up') || low.includes('board') || low.includes('pols')) {
+                reply = 'Gebruik je push-up board voor een neutrale polsstand! Zet de grepen breder voor borst en smaller voor triceps. Heb je gevoelige polsen, dan geeft het board direct verlichting.';
+            } else if (low.includes('pilates') || low.includes('bar')) {
+                reply = 'De pilates bar is ideaal voor trek-bewegingen (zoals de Bent-Over Row), iets wat je met alleen lichaamsgewicht thuis minder traint. Knijp je schouderbladen goed samen bovenin!';
+            } else if (low.includes('moe') || low.includes('zin') || low.includes('motivatie')) {
+                reply = 'Geen zorgen! Spreek met jezelf af dat je maar 5 minuten doet of kies vandaag voor "Mobility & Soepelheid". Vaak komt de energie vanzelf zodra je bezig bent!';
+            }
+            setTimeout(() => {
+                box.innerHTML += `<div class="bg-slate-100 text-slate-800 rounded-2xl rounded-tl-sm p-3 text-xs mr-6 leading-relaxed">${reply}</div>`;
+                box.scrollTop = box.scrollHeight;
+            }, 350);
+        }
+
+        // --- PROFILE, REMINDER & .ICS ---
+        function openSettingsModal() {
+            document.getElementById('user-name-input').value = state.userName || '';
+            document.getElementById('reminder-time-input').value = state.reminderTime || '08:00';
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+        function saveProfileAndClose() {
+            state.userName = document.getElementById('user-name-input').value.trim();
+            state.reminderTime = document.getElementById('reminder-time-input').value;
+            saveState();
+            renderGreeting();
+            closeSettingsModal();
+            showToast('Profiel & reminder opgeslagen!');
+        }
+        function dismissBanner() {
+            document.getElementById('reminder-banner').classList.add('hidden');
+        }
+
+        function downloadICS() {
+            const timeVal = document.getElementById('reminder-time-input').value || '08:00';
+            const [hh, mm] = timeVal.split(':');
+            const now = new Date();
+            const dtStart = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}T${hh}${mm}00`;
+            const ics = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//SparkFit//Calisthenics//NL',
+                'BEGIN:VEVENT',
+                `DTSTART:${dtStart}`,
+                `SUMMARY:SparkFit: 10-15 min Calisthenics`,
+                'DESCRIPTION:Tijd voor jouw dagelijkse energie-boost en actieve challenge!',
+                'RRULE:FREQ=DAILY',
+                'END:VEVENT',
+                'END:VCALENDAR'
+            ].join('\r\n');
+            const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'sparkfit-dagelijkse-workout.ics';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Agenda-herinnering (.ics) gedownload!');
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 2600);
+        }
+
+        // --- INIT ---
+        window.onload = function() {
+            const now = new Date();
+            document.getElementById('today-date').textContent = now.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
+            document.getElementById('coach-level-label').textContent = `Level ${state.level} • Intermediate`;
+            updateHeaderStreak();
+            renderGreeting();
+            renderEquipmentButtons();
+            renderFocusChips();
+            renderWorkout();
+
+            const doneToday = state.history.some(h => h.date === getTodayStr());
+            if (!doneToday) document.getElementById('reminder-banner').classList.remove('hidden');
+        };
+    </script>
+</body>
+</html>
